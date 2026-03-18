@@ -35,6 +35,14 @@ server/dist/
 .DS_Store
 Thumbs.db
 
+# Python
+__pycache__/
+*.pyc
+*.pyo
+pipeline/data/
+pipeline/output/
+pipeline/experiments/
+
 # Testing
 coverage/
 
