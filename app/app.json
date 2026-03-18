@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "FairwayIQ",
+    "slug": "fairwayiq",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "scheme": "fairwayiq",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1a472a"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.fairwayiq.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "FairwayIQ uses your location to calculate distances to the green, detect your lie, and provide course-aware club recommendations.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "FairwayIQ uses background location during your round to continuously update distances and recommendations."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-sqlite",
+      "expo-router",
+      "expo-font",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "FairwayIQ uses your location during rounds for GPS distances and lie detection."
+        }
+      ]
+    ]
+  }
+}

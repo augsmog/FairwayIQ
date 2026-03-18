@@ -1,0 +1,13 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "baseUrl": ".",
+    "paths": {
+      "@features/*": ["src/features/*"],
+      "@shared/*": ["src/shared/*"],
+      "@shared-types/*": ["../packages/shared-types/*"]
+    }
+  },
+  "include": ["**/*.ts", "**/*.tsx", "../packages/shared-types/**/*.ts"]
+}
