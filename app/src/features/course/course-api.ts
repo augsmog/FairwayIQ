@@ -3,7 +3,7 @@
  * The backend fetches from OSM Overpass and packages the data.
  */
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:58460';
+const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3001';
 
 export interface CourseSearchResult {
   osm_id: number;

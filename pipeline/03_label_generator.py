@@ -16,6 +16,7 @@ Usage:
     python 03_label_generator.py --tile data/naip_tiles/course.tif
     python 03_label_generator.py --tiles-dir data/naip_tiles/ --output data/labels/
 """
+from __future__ import annotations
 
 import json
 import sys
@@ -93,10 +94,31 @@ def fetch_osm_golf_polygons(
     out skel qt;
     """
 
-    url = "https://overpass-api.de/api/interpreter"
-    resp = requests.post(url, data={"data": query}, timeout=30)
-    resp.raise_for_status()
-    data = resp.json()
+    overpass_servers = [
+        "https://overpass-api.de/api/interpreter",
+        "https://overpass.kumi.systems/api/interpreter",
+        "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    ]
+
+    data = None
+    for server_url in overpass_servers:
+        for attempt in range(3):
+            try:
+                resp = requests.post(server_url, data={"data": query}, timeout=60)
+                resp.raise_for_status()
+                data = resp.json()
+                break
+            except (requests.exceptions.RequestException, ValueError) as e:
+                wait = (attempt + 1) * 5
+                print(f"  Overpass {server_url} attempt {attempt+1} failed: {e}. Retry in {wait}s...")
+                import time
+                time.sleep(wait)
+        if data is not None:
+            break
+
+    if data is None:
+        print(f"  All Overpass servers failed for bbox {bbox}")
+        return {"fairway": [], "green": [], "bunker": [], "water": [], "tee_box": []}
 
     # Parse OSM elements into geometries
     nodes = {}
@@ -196,12 +218,26 @@ def rasterize_labels(
     Rasterize OSM polygons onto the NAIP tile grid to create
     pixel-level ground truth labels.
 
+    OSM polygons are in WGS84 (EPSG:4326) but NAIP tiles use projected CRS
+    (UTM / state plane). We reproject polygons to match the tile CRS before
+    rasterizing.
+
     Returns a class mask array matching the tile dimensions.
     """
+    from pyproj import Transformer
+    from shapely.ops import transform as shapely_transform
+
     with rasterio.open(tile_path) as src:
-        transform = src.transform
+        tile_transform = src.transform
         width = src.width
         height = src.height
+        tile_crs = src.crs
+
+    # Set up reprojection from WGS84 to tile CRS
+    transformer = Transformer.from_crs("EPSG:4326", tile_crs, always_xy=True)
+
+    def reproject_geom(geom):
+        return shapely_transform(transformer.transform, geom)
 
     # Initialize with background
     mask = np.zeros((height, width), dtype=np.uint8)
@@ -216,17 +252,32 @@ def rasterize_labels(
         ("green", CLASS_GREEN),
     ]
 
+    total_polys = 0
     for class_name, class_id in class_map:
         geoms = polygons.get(class_name, [])
         if not geoms:
             continue
 
-        shapes_list = [(mapping(g), class_id) for g in geoms]
+        # Reproject each polygon from WGS84 to tile CRS
+        projected_geoms = []
+        for g in geoms:
+            try:
+                pg = reproject_geom(g)
+                if pg.is_valid and not pg.is_empty:
+                    projected_geoms.append(pg)
+            except Exception:
+                continue
+
+        if not projected_geoms:
+            continue
+
+        total_polys += len(projected_geoms)
+        shapes_list = [(mapping(g), class_id) for g in projected_geoms]
         try:
             class_mask = rasterize(
                 shapes_list,
                 out_shape=(height, width),
-                transform=transform,
+                transform=tile_transform,
                 fill=0,
                 dtype=np.uint8,
             )
@@ -234,6 +285,9 @@ def rasterize_labels(
             mask[class_mask > 0] = class_mask[class_mask > 0]
         except Exception as e:
             print(f"  Warning: rasterize failed for {class_name}: {e}")
+
+    if total_polys == 0:
+        print(f"  Warning: no polygons successfully reprojected")
 
     return mask
 

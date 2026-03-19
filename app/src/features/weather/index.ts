@@ -8,46 +8,60 @@
 
 export interface WindInfo {
   speedMph: number;
-  directionDeg: number; // meteorological: 0 = from N, 90 = from E
+  directionDeg: number;
   gustMph?: number;
 }
 
 export interface WeatherData {
   temperatureF: number;
-  humidity: number; // 0-100
+  humidity: number;
   wind: WindInfo;
-  condition: string; // e.g. 'sunny', 'cloudy', 'rain'
-  fetchedAt: number; // unix timestamp
-  // TODO: add pressure, dew point, visibility
+  condition: string;
+  fetchedAt: number;
 }
 
-// ── Functions ──────────────────────────────────────────
+// ── In-memory cache ──────────────────────────────────────
+
+const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3001';
+let cachedWeather: WeatherData | null = null;
+let cacheKey = '';
 
 /**
  * Fetch current weather for a GPS location from the server.
- * TODO: Implement API call + SQLite cache write
+ * Caches the result in memory keyed by rounded lat/lon.
  */
-export async function fetchWeather(
-  _lat: number,
-  _lng: number,
-): Promise<WeatherData> {
-  throw new Error('Not implemented');
+export async function fetchWeather(lat: number, lng: number): Promise<WeatherData> {
+  const key = `${lat.toFixed(2)}_${lng.toFixed(2)}`;
+
+  // Return cache if fresh (< 15 min)
+  if (cachedWeather && cacheKey === key && Date.now() - cachedWeather.fetchedAt < 15 * 60 * 1000) {
+    return cachedWeather;
+  }
+
+  const res = await fetch(`${API_URL}/api/weather?lat=${lat}&lon=${lng}`);
+  if (!res.ok) throw new Error(`Weather fetch failed: ${res.status}`);
+  const data = await res.json();
+
+  const weather: WeatherData = {
+    temperatureF: data.temperature_f ?? data.temperatureF ?? 72,
+    humidity: data.humidity ?? 50,
+    wind: {
+      speedMph: data.wind_speed_mph ?? data.wind?.speedMph ?? 0,
+      directionDeg: data.wind_direction_deg ?? data.wind?.directionDeg ?? 0,
+      gustMph: data.wind_gust_mph ?? data.wind?.gustMph,
+    },
+    condition: data.condition ?? 'clear',
+    fetchedAt: Date.now(),
+  };
+
+  cachedWeather = weather;
+  cacheKey = key;
+  return weather;
 }
 
 /**
- * Retrieve last-known weather from SQLite cache.
- * TODO: Implement SQLite read, return null if no cached data
+ * Retrieve last-known weather from in-memory cache.
  */
-export async function getCachedWeather(
-  _lat: number,
-  _lng: number,
-): Promise<WeatherData | null> {
-  throw new Error('Not implemented');
+export function getCachedWeather(): WeatherData | null {
+  return cachedWeather;
 }
-
-/**
- * Wind direction indicator UI component.
- * TODO: Implement as React Native component (rotating arrow)
- */
-export const WindIndicator = null as unknown;
-// TODO: export actual React component

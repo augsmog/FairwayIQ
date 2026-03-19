@@ -11,6 +11,7 @@ Usage:
 Karpathy Step 1: "Become one with the data."
 Run this first. Look at the tiles. Understand what you're working with.
 """
+from __future__ import annotations
 
 import csv
 import sys
@@ -134,8 +135,14 @@ def download_and_crop_tile(
         signed_url = sign_planetary_computer_url(download_url)
 
         with rasterio.open(signed_url) as src:
-            # Transform bbox to pixel coordinates in the source raster
-            window = from_bounds(west, south, east, north, src.transform)
+            # Reproject WGS84 bbox into the raster's CRS
+            from pyproj import Transformer
+            transformer = Transformer.from_crs("EPSG:4326", src.crs, always_xy=True)
+            proj_west, proj_south = transformer.transform(west, south)
+            proj_east, proj_north = transformer.transform(east, north)
+
+            # Transform projected bbox to pixel coordinates
+            window = from_bounds(proj_west, proj_south, proj_east, proj_north, src.transform)
 
             # Clamp window to source bounds
             window = window.intersection(

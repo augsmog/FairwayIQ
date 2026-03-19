@@ -11,7 +11,7 @@
 import { useState, useEffect } from 'react';
 import type { MapHoleData, CoursePolygons } from '../rangefinder/course-map';
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:58460';
+const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3001';
 
 interface CourseData {
   holes: MapHoleData[];

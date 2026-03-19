@@ -18,6 +18,7 @@ Usage:
     python 05_export.py --course-id pebble-beach
     python 05_export.py --all --output output/
 """
+from __future__ import annotations
 
 import json
 import sys

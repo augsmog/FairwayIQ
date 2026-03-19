@@ -20,6 +20,7 @@ import type { MapHoleData } from '../../src/features/rangefinder/course-map';
 import { PEBBLE_BEACH_HOLES } from '../../src/features/rangefinder/pebble-beach-holes';
 import { useCourseData } from '../../src/features/course/use-course-data';
 import { useContextRebuild } from '../../src/shared/hooks/useContextRebuild';
+import CaddyChatScreen from '../../src/features/ai-caddy/caddy-chat-screen';
 
 // ── Demo data: Pebble Beach ──────────────────────────────────────────
 const PARS = [4, 5, 3, 4, 4, 3, 4, 4, 5, 4, 4, 3, 4, 5, 4, 3, 4, 5];
@@ -110,9 +111,7 @@ export default function RoundScreen() {
   const [scores, setScores] = useState<HoleScore[]>(
     Array.from({ length: 18 }, () => ({ strokes: 0, putts: 0, fairway: null })),
   );
-  const [messages, setMessages] = useState<ChatMsg[]>([]);
-  const [chatInput, setChatInput] = useState('');
-  const flatListRef = useRef<FlatList>(null);
+  const [caddyPrefill, setCaddyPrefill] = useState<string | undefined>();
 
   // Active hole data from backend or fallback
   const activeHoles = courseData.holes.length > 0 ? courseData.holes : PEBBLE_BEACH_HOLES;
@@ -165,18 +164,6 @@ export default function RoundScreen() {
       return next;
     });
   }, []);
-
-  const sendChat = useCallback(() => {
-    if (!chatInput.trim()) return;
-    const userMsg: ChatMsg = { id: Date.now().toString(), from: 'user', text: chatInput.trim() };
-    const aiMsg: ChatMsg = {
-      id: (Date.now() + 1).toString(), from: 'ai',
-      text: `Based on the ${data.wind.speed} mph ${data.wind.direction} wind and ${data.center} yards to center, I'd stick with the ${rec.club}. Aim slightly right to account for the wind.`,
-    };
-    setMessages((prev) => [...prev, userMsg, aiMsg]);
-    setChatInput('');
-    setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
-  }, [chatInput, data, rec.club]);
 
   // ── Summaries for scorecard ──
   const front9 = scores.slice(0, 9).reduce((s, h) => s + h.strokes, 0);
@@ -264,7 +251,7 @@ export default function RoundScreen() {
                 </Pressable>
                 <Text style={s.windTextOverlay}>{hasLiveGps ? 'GPS' : `${data.wind.speed}mph ${data.wind.direction}`}</Text>
                 <Text style={s.clubTextOverlay}>{rec.club}</Text>
-                <Pressable style={s.caddyBtnOverlay} onPress={() => setSection('caddy')}>
+                <Pressable style={s.caddyBtnOverlay} onPress={() => { setCaddyPrefill('What should I hit?'); setSection('caddy'); }}>
                   <Text style={s.caddyBtnText}>Caddy</Text>
                 </Pressable>
               </View>
@@ -395,70 +382,19 @@ export default function RoundScreen() {
 
       {/* ── Section 3: AI Caddy Chat ── */}
       {section === 'caddy' && (
-        <KeyboardAvoidingView
-          style={s.body}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          keyboardVerticalOffset={100}
-        >
-          {messages.length === 0 ? (
-            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16 }}>
-              <View style={s.card}>
-                <Text style={s.cardTitle}>AI Caddy - Hole {hole}</Text>
-                <View style={s.caddyGrid}>
-                  <CaddyRow label="Distance" value={`${data.center} yds (plays ${adjCenter})`} />
-                  <CaddyRow label="Lie" value={lie} />
-                  <CaddyRow label="Wind" value={`${data.wind.speed} mph ${data.wind.direction} (${data.wind.relative})`} />
-                  <CaddyRow label="Green Slope" value={data.green.slope} />
-                </View>
-                <View style={s.caddyRecBox}>
-                  <Text style={s.caddyRecClub}>{rec.club}</Text>
-                  <Text style={s.caddyRecText}>{rec.reasoning}</Text>
-                </View>
-                <View style={s.caddyMissRow}>
-                  <View style={s.caddyMissItem}>
-                    <Text style={s.caddyMissLabel}>Best Miss</Text>
-                    <Text style={s.caddyMissValue}>{data.green.bestMiss}</Text>
-                  </View>
-                  <View style={s.caddyMissItem}>
-                    <Text style={s.caddyMissLabel}>Worst Miss</Text>
-                    <Text style={s.caddyMissValue}>{data.green.worstMiss}</Text>
-                  </View>
-                </View>
-                <View style={s.freeBadge}>
-                  <Text style={s.freeBadgeText}>3 free questions per round</Text>
-                </View>
-              </View>
-            </ScrollView>
-          ) : (
-            <FlatList
-              ref={flatListRef}
-              data={messages}
-              keyExtractor={(m) => m.id}
-              contentContainerStyle={{ padding: 16, paddingBottom: 8 }}
-              renderItem={({ item }) => (
-                <View style={[s.bubble, item.from === 'user' ? s.bubbleUser : s.bubbleAi]}>
-                  <Text style={item.from === 'user' ? s.bubbleUserText : s.bubbleAiText}>
-                    {item.text}
-                  </Text>
-                </View>
-              )}
-            />
-          )}
-          <View style={s.chatBar}>
-            <TextInput
-              style={s.chatInput}
-              value={chatInput}
-              onChangeText={setChatInput}
-              placeholder="Ask your caddy..."
-              placeholderTextColor="#999"
-              returnKeyType="send"
-              onSubmitEditing={sendChat}
-            />
-            <Pressable style={s.sendBtn} onPress={sendChat}>
-              <Text style={s.sendBtnText}>Send</Text>
-            </Pressable>
-          </View>
-        </KeyboardAvoidingView>
+        <CaddyChatScreen
+          hole={hole}
+          prefillMessage={caddyPrefill}
+          onPrefillConsumed={() => setCaddyPrefill(undefined)}
+          holeData={{
+            center: data.center,
+            adjCenter,
+            lie,
+            wind: data.wind,
+            green: data.green,
+            rec,
+          }}
+        />
       )}
     </SafeAreaView>
   );

@@ -2,6 +2,7 @@
 Evaluation metrics for segmentation quality.
 Karpathy rule: your eval is the most important code in the project.
 """
+from __future__ import annotations
 
 import json
 from datetime import datetime, timezone

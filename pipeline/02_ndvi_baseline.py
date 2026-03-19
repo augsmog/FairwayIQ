@@ -19,6 +19,7 @@ Usage:
     python 02_ndvi_baseline.py --tile data/naip_tiles/pebble-beach.tif
     python 02_ndvi_baseline.py --tiles-dir data/naip_tiles/ --output output/
 """
+from __future__ import annotations
 
 import sys
 from pathlib import Path

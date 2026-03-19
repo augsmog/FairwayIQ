@@ -3,8 +3,10 @@ Geospatial utilities for the pipeline.
 Bounding box calculations, coordinate transforms, polygon operations.
 """
 
+from __future__ import annotations
+
 import math
-from typing import Tuple
+from typing import Tuple, Union
 
 import numpy as np
 from shapely.geometry import Polygon, MultiPolygon, shape, mapping

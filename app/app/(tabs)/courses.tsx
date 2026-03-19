@@ -5,7 +5,7 @@ import { useProfileStore } from '../../src/shared/store/profile-store';
 import { useRoundStore } from '../../src/shared/store/round-store';
 import { useContextStore } from '../../src/shared/store/context-store';
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:58460';
+const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3001';
 
 interface CourseItem {
   id: string;
